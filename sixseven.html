@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Neon Orbit - Swing through neon anchors!">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="NEON ORBIT">
+<title>NEON ORBIT</title>
+<link rel="manifest" href="manifest.json">
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}</script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Black+Ops+One&display=swap');
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+body{margin:0;background:#000;color:#fff;overflow:hidden;height:100vh;width:100vw;font-family:'Black Ops One',sans-serif;touch-action:none}
+canvas{display:block;position:absolute;top:0;left:0;z-index:1;pointer-events:none}
+#ui{position:absolute;inset:0;pointer-events:none;z-index:10}
+#score{position:absolute;top:8%;width:100%;text-align:center;font-size:72px;color:rgba(255,255,255,0.18)}
+#pause-btn{
+  position:absolute;top:22px;right:22px;width:52px;height:52px;
+  background:rgba(255,255,255,0.08);border-radius:12px;display:none;
+  justify-content:center;align-items:center;border:1px solid rgba(255,255,255,0.18);
+  pointer-events:auto;touch-action:manipulation;cursor:pointer;z-index:20
+}
+#menu{
+  position:absolute;inset:0;z-index:50;background:#000;
+  display:flex;justify-content:center;align-items:center;
+  touch-action:manipulation
+}
+.screen{display:none;flex-direction:column;align-items:center;width:100%;gap:28px}
+.visible{display:flex!important}
+.logo-svg{width:160px;height:160px;animation:bob 3s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.title{font-size:42px;background:linear-gradient(135deg,#00fff2,#d500f9);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center}
+.best{font-size:18px;color:rgba(255,255,255,0.35);letter-spacing:3px;margin-top:-10px}
+.btn-row{display:flex;gap:22px;align-items:center}
+.btn{
+  width:76px;height:76px;border-radius:50%;border:2px solid rgba(255,255,255,0.2);
+  display:flex;justify-content:center;align-items:center;
+  cursor:pointer;touch-action:manipulation;pointer-events:auto
+}
+.btn:active{transform:scale(0.88)}
+.btn-play{width:108px;height:108px;border-color:#00fff2;box-shadow:0 0 28px rgba(0,255,242,0.25)}
+.icon{width:32px;height:32px;fill:#fff}
+.icon-lg{width:48px;height:48px;fill:#00fff2}
+#go-score{font-size:38px;color:#fff;margin-top:-8px}
+.snd-row{display:flex;gap:14px;align-items:center;margin-top:-6px}
+.snd-label{font-size:15px;color:rgba(255,255,255,0.38);letter-spacing:3px}
+.snd-btn{
+  width:54px;height:54px;border-radius:50%;border:2px solid rgba(255,255,255,0.2);
+  display:flex;justify-content:center;align-items:center;
+  cursor:pointer;font-size:22px;touch-action:manipulation;pointer-events:auto
+}
+.snd-btn:active{transform:scale(0.88)}
+</style>
+</head>
+<body>
+
+<svg style="display:none">
+  <symbol id="ico-home"  viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></symbol>
+  <symbol id="ico-play"  viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+  <symbol id="ico-pause" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></symbol>
+  <symbol id="ico-retry" viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+</svg>
+
+<div id="ui">
+  <div id="score">0</div>
+  <div id="pause-btn" onclick="G.pauseToggle()">
+    <svg class="icon"><use href="#ico-pause"/></svg>
+  </div>
+</div>
+
+<div id="menu">
+  <!-- ANA MENÜ -->
+  <div id="s-main" class="screen visible">
+    <svg class="logo-svg" viewBox="0 0 200 200">
+      <ellipse cx="100" cy="100" rx="90" ry="35" transform="rotate(-45 100 100)" fill="none" stroke="#00fff2" stroke-width="7"/>
+      <ellipse cx="100" cy="100" rx="90" ry="35" transform="rotate(45 100 100)"  fill="none" stroke="#d500f9" stroke-width="7"/>
+      <circle cx="100" cy="100" r="10" fill="#fff"/>
+    </svg>
+    <div class="title">NEON ORBIT</div>
+    <div id="main-best" class="best">BEST: 0</div>
+    <div class="btn-row">
+      <div class="btn btn-play" onclick="G.startGame()">
+        <svg class="icon-lg"><use href="#ico-play"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAUSE -->
+  <div id="s-pause" class="screen">
+    <div class="title">PAUSED</div>
+    <div class="btn-row">
+      <div class="btn" onclick="G.goMenu()"><svg class="icon"><use href="#ico-home"/></svg></div>
+      <div class="btn" onclick="G.startGame()"><svg class="icon"><use href="#ico-retry"/></svg></div>
+      <div class="btn btn-play" onclick="G.pauseToggle()">
+        <svg class="icon-lg"><use href="#ico-play"/></svg>
+      </div>
+    </div>
+    <div class="snd-row">
+      <div class="snd-label">SOUND</div>
+      <div class="snd-btn" id="snd-pause" onclick="G.muteToggle()">🔊</div>
+    </div>
+  </div>
+
+  <!-- GAME OVER -->
+  <div id="s-over" class="screen">
+    <div class="title" style="color:#ff0055">GAME OVER</div>
+    <div id="go-score">0</div>
+    <div id="go-best" class="best">BEST: 0</div>
+    <div class="btn-row">
+      <div class="btn" onclick="G.goMenu()"><svg class="icon"><use href="#ico-home"/></svg></div>
+      <div class="btn btn-play" style="border-color:#ff0055" onclick="G.startGame()">
+        <svg class="icon" style="fill:#ff0055;width:42px;height:42px"><use href="#ico-retry"/></svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<canvas id="c"></canvas>
+
+<script>
+'use strict';
+
+/* ═══════════════════════════════════════════
+   SES
+═══════════════════════════════════════════ */
+const Aud = {
+  ctx:null, master:null, rev:null, muted:false,
+  bgOn:false, bpm:90, _beat:0, _bar:0, _tmr:null, _nd:[],
+  _scale:[110,130.8,164.8,196,220,261.6,329.6,392,440,523.3,659.3,784,880],
+  _chords:[[220,277.2,329.6],[196,246.9,293.7],[174.6,220,261.6],[164.8,207.7,246.9]],
+
+  setup(){
+    if(this.ctx) return true;
+    try{
+      this.ctx = new(window.AudioContext||window.webkitAudioContext)();
+      const comp = this.ctx.createDynamicsCompressor();
+      comp.threshold.value=-18; comp.knee.value=12;
+      comp.ratio.value=4; comp.attack.value=0.003; comp.release.value=0.25;
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.55;
+      this.master.connect(comp);
+      comp.connect(this.ctx.destination);
+      this._buildReverb();
+      return true;
+    } catch(e){ return false; }
+  },
+
+  _buildReverb(){
+    const d1=this.ctx.createDelay(0.5), d2=this.ctx.createDelay(0.5);
+    const fb1=this.ctx.createGain(), fb2=this.ctx.createGain(), mix=this.ctx.createGain();
+    d1.delayTime.value=0.23; d2.delayTime.value=0.31;
+    fb1.gain.value=0.28; fb2.gain.value=0.22; mix.gain.value=0.28;
+    d1.connect(fb1); fb1.connect(d1);
+    d2.connect(fb2); fb2.connect(d2);
+    d1.connect(mix); d2.connect(mix);
+    mix.connect(this.master);
+    this.rev={in1:d1,in2:d2};
+  },
+
+  _toRev(node){ if(!this.rev) return; node.connect(this.rev.in1); node.connect(this.rev.in2); },
+  resume(){ if(this.ctx && this.ctx.state==='suspended') this.ctx.resume(); },
+
+  startBg(){
+    if(!this.setup()) return;
+    this.resume();
+    if(this.bgOn) return;
+    this.bgOn=true; this._beat=0; this._bar=0;
+    this._tick();
+  },
+
+  stopBg(){
+    this.bgOn=false;
+    if(this._tmr){ clearTimeout(this._tmr); this._tmr=null; }
+    this._nd.forEach(n=>{ try{ n.stop(); }catch(e){} });
+    this._nd=[];
+  },
+
+  setTempo(lv){ this.bpm=Math.min(138,90+(lv-1)*10); },
+
+  toggleMute(){
+    this.muted=!this.muted;
+    if(this.master) this.master.gain.setTargetAtTime(this.muted?0:0.55,this.ctx.currentTime,0.15);
+    return this.muted;
+  },
+
+  _tick(){
+    if(!this.bgOn) return;
+    const bs=60/this.bpm, now=this.ctx.currentTime;
+    const b=this._beat, chord=this._chords[this._bar%this._chords.length];
+    this._bass(chord[0]*0.5, bs*0.85, now);
+    const arp=[0,4,7,9,7,4,2,5,7,11,9,7,4,6,9,4];
+    this._mel(this._scale[arp[b%16]%this._scale.length], bs*0.62, now, b);
+    if(b%2===0) this._chordPad(chord[1+(b/2)%2], bs*1.7, now);
+    if(b%4===0) this._breath(bs*0.18, now);
+    this._beat=(b+1)%16;
+    if(this._beat===0) this._bar++;
+    this._tmr=setTimeout(()=>this._tick(), bs*1000);
+  },
+
+  _reg(n){ this._nd.push(n); n.onended=()=>{ const i=this._nd.indexOf(n); if(i>-1) this._nd.splice(i,1); }; },
+
+  _bass(freq,dur,when){
+    const o1=this.ctx.createOscillator(), o2=this.ctx.createOscillator();
+    const g=this.ctx.createGain(), g2=this.ctx.createGain(), lp=this.ctx.createBiquadFilter();
+    o1.type='sine'; o1.frequency.setValueAtTime(freq,when);
+    o2.type='sine'; o2.frequency.setValueAtTime(freq*2,when);
+    lp.type='lowpass'; lp.frequency.setValueAtTime(420,when); lp.frequency.linearRampToValueAtTime(280,when+dur);
+    g2.gain.value=0.18; o2.connect(g2); g2.connect(g); o1.connect(g); g.connect(lp); lp.connect(this.master);
+    g.gain.setValueAtTime(0,when); g.gain.linearRampToValueAtTime(0.55,when+0.04); g.gain.exponentialRampToValueAtTime(0.001,when+dur);
+    o1.start(when); o2.start(when); o1.stop(when+dur+0.05); o2.stop(when+dur+0.05);
+    this._reg(o1); this._reg(o2);
+  },
+
+  _mel(freq,dur,when,beat){
+    const o=this.ctx.createOscillator(), lfo=this.ctx.createOscillator();
+    const lfoG=this.ctx.createGain(), g=this.ctx.createGain(), hp=this.ctx.createBiquadFilter();
+    o.type='sine'; o.frequency.setValueAtTime(freq,when); o.frequency.linearRampToValueAtTime(freq*0.998,when+dur*0.3);
+    lfo.type='sine'; lfo.frequency.value=5.5; lfoG.gain.value=freq*0.006;
+    lfo.connect(lfoG); lfoG.connect(o.frequency);
+    hp.type='highpass'; hp.frequency.value=400;
+    g.gain.setValueAtTime(0,when); g.gain.linearRampToValueAtTime(beat%4===0?0.28:0.18,when+0.018); g.gain.exponentialRampToValueAtTime(0.001,when+dur);
+    o.connect(g); g.connect(hp); hp.connect(this.master); this._toRev(hp);
+    o.start(when); lfo.start(when); o.stop(when+dur+0.05); lfo.stop(when+dur+0.05);
+    this._reg(o); this._reg(lfo);
+  },
+
+  _chordPad(freq,dur,when){
+    [-7,0,7].forEach(ct=>{
+      const o=this.ctx.createOscillator(), g=this.ctx.createGain();
+      o.type='sine'; o.frequency.setValueAtTime(freq*Math.pow(2,ct/1200),when);
+      g.gain.setValueAtTime(0,when); g.gain.linearRampToValueAtTime(0.07,when+0.12); g.gain.exponentialRampToValueAtTime(0.001,when+dur);
+      o.connect(g); g.connect(this.master); this._toRev(g);
+      o.start(when); o.stop(when+dur+0.05); this._reg(o);
+    });
+  },
+
+  _breath(dur,when){
+    const len=Math.max(1,Math.ceil(this.ctx.sampleRate*dur));
+    const buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);
+    const d=buf.getChannelData(0); for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+    const src=this.ctx.createBufferSource(), g=this.ctx.createGain(), bp=this.ctx.createBiquadFilter();
+    bp.type='bandpass'; bp.frequency.value=1800; bp.Q.value=0.8; src.buffer=buf;
+    g.gain.setValueAtTime(0.032,when); g.gain.exponentialRampToValueAtTime(0.001,when+dur);
+    src.connect(bp); bp.connect(g); g.connect(this.master);
+    src.start(when); src.stop(when+dur+0.01);
+  },
+
+  sfxCatch(){
+    if(!this.ctx) return;
+    const now=this.ctx.currentTime, o=this.ctx.createOscillator(), g=this.ctx.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(520,now); o.frequency.exponentialRampToValueAtTime(320,now+0.12);
+    g.gain.setValueAtTime(0.32,now); g.gain.exponentialRampToValueAtTime(0.001,now+0.14);
+    o.connect(g); g.connect(this.master); o.start(now); o.stop(now+0.18); this._reg(o);
+  },
+
+  sfxPerfect(){
+    if(!this.ctx) return;
+    const now=this.ctx.currentTime;
+    [[660,0],[880,0.06],[1100,0.12]].forEach(([f,dt])=>{
+      const o=this.ctx.createOscillator(), g=this.ctx.createGain();
+      o.type='sine'; o.frequency.setValueAtTime(f,now+dt); o.frequency.linearRampToValueAtTime(f*1.02,now+dt+0.08);
+      g.gain.setValueAtTime(0.22,now+dt); g.gain.exponentialRampToValueAtTime(0.001,now+dt+0.18);
+      o.connect(g); g.connect(this.master); this._toRev(g);
+      o.start(now+dt); o.stop(now+dt+0.22); this._reg(o);
+    });
+  },
+
+  sfxDie(){
+    if(!this.ctx) return;
+    const now=this.ctx.currentTime, o=this.ctx.createOscillator(), g=this.ctx.createGain(), lp=this.ctx.createBiquadFilter();
+    o.type='sawtooth'; o.frequency.setValueAtTime(220,now); o.frequency.exponentialRampToValueAtTime(40,now+0.55);
+    lp.type='lowpass'; lp.frequency.value=600;
+    g.gain.setValueAtTime(0.35,now); g.gain.exponentialRampToValueAtTime(0.001,now+0.6);
+    o.connect(lp); lp.connect(g); g.connect(this.master); o.start(now); o.stop(now+0.65); this._reg(o);
+  }
+};
+
+/* ═══════════════════════════════════════════
+   OYUN
+═══════════════════════════════════════════ */
+const G = {
+  state:'MENU', score:0, bestScore:0,
+  color:'hsl(180,100%,60%)',
+  speed:0.055, speedLevel:1, passed:0,
+  trail:[],        /* {x,y,color,life}  life: 1→0 */
+  trailTick:0,     /* dönerken her N frame'de bir nokta */
+  pl:{x:0,y:0,a:0,o:72,att:true,vx:0,vy:0},
+  anchors:[], cur:null,
+  camY:0, idCnt:0, maxId:0, lastFY:0,
+  can:null, ctx:null, W:0, H:0,
+
+  _palette:[
+    'hsl(180,100%,60%)','hsl(300,100%,65%)','hsl(60,100%,55%)',
+    'hsl(120,100%,55%)','hsl(30,100%,60%)','hsl(260,100%,72%)',
+    'hsl(0,100%,62%)','hsl(200,100%,65%)','hsl(330,100%,65%)',
+    'hsl(90,100%,55%)','hsl(210,100%,65%)','hsl(40,100%,60%)'
+  ],
+  _palIdx:0,
+
+  _nextColor(){
+    this._palIdx=(this._palIdx+1+Math.floor(Math.random()*3))%this._palette.length;
+    return this._palette[this._palIdx];
+  },
+
+  /* ── BAŞLAT ── */
+  init(){
+    this.can=document.getElementById('c');
+    this.ctx=this.can.getContext('2d');
+    try{ this.bestScore=parseInt(localStorage.getItem('neon_best')||'0'); }catch(e){}
+    this._updateBest();
+    this.resize();
+    window.addEventListener('resize',()=>this.resize());
+    let tx=0, ty_=0;
+    document.body.addEventListener('pointerdown',e=>{ tx=e.clientX; ty_=e.clientY; },{passive:true});
+    document.body.addEventListener('pointerup',e=>{
+      if(Math.abs(e.clientX-tx)<12 && Math.abs(e.clientY-ty_)<12) this._tap(e);
+    },{passive:true});
+    requestAnimationFrame(()=>this._loop());
+  },
+
+  resize(){ this.W=this.can.width=window.innerWidth; this.H=this.can.height=window.innerHeight; },
+
+  _updateBest(){
+    document.getElementById('main-best').innerText='BEST: '+this.bestScore;
+    document.getElementById('go-best').innerText='BEST: '+this.bestScore;
+  },
+
+  _showSc(id){
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('visible'));
+    if(id) document.getElementById(id).classList.add('visible');
+  },
+
+  _ingame(on){
+    document.getElementById('menu').style.display=on?'none':'flex';
+    document.getElementById('pause-btn').style.display=on?'flex':'none';
+  },
+
+  goMenu(){
+    Aud.stopBg(); this.state='MENU';
+    this._ingame(false); this._showSc('s-main');
+  },
+
+  startGame(){
+    Aud.setup(); Aud.resume(); Aud.stopBg(); Aud.setTempo(1); Aud.startBg();
+    this.score=0; this.speed=0.055; this.speedLevel=1; this.passed=0;
+    this.color='hsl(180,100%,60%)'; this._palIdx=0;
+    this.idCnt=0; this.maxId=0; this.anchors=[]; this.trail=[]; this.trailTick=0;
+    document.getElementById('score').innerText='0';
+    document.getElementById('pause-btn').innerHTML='<svg class="icon"><use href="#ico-pause"/></svg>';
+
+    const sy=this.H-180;
+    const first=this._mk(this.W/2,sy,false);
+    this.maxId=first.id; this.cur=first;
+    for(let i=1;i<=5;i++) this._spawn(sy-i*300);
+
+    const p=this.pl;
+    p.att=true; p.a=0; p.vx=0; p.vy=0;
+    p.x=first.x+p.o; p.y=first.y;
+    this.lastFY=p.y;
+    this.camY=-(p.y-this.H*0.55);
+    this.state='PLAYING'; this._ingame(true); this._showSc(null);
+  },
+
+  pauseToggle(){
+    if(this.state==='PLAYING'){
+      this.state='PAUSED'; Aud.stopBg();
+      document.getElementById('pause-btn').innerHTML='<svg class="icon"><use href="#ico-play"/></svg>';
+      this._ingame(false); this._showSc('s-pause');
+    } else if(this.state==='PAUSED'){
+      this.state='PLAYING'; Aud.startBg();
+      document.getElementById('pause-btn').innerHTML='<svg class="icon"><use href="#ico-pause"/></svg>';
+      this._ingame(true); this._showSc(null);
+    }
+  },
+
+  muteToggle(){
+    const m=Aud.toggleMute();
+    document.getElementById('snd-pause').innerText=m?'🔇':'🔊';
+  },
+
+  _tap(e){
+    if(this.state!=='PLAYING') return;
+    if(e.target.closest('#menu')||e.target.closest('#pause-btn')) return;
+    Aud.resume();
+    const p=this.pl;
+    if(p.att){
+      p.att=false; this.lastFY=p.y;
+      this.color=this._nextColor();
+      const dx=p.x-this.cur.x, dy=p.y-this.cur.y;
+      const m=Math.hypot(dx,dy)||1;
+      const spd=17+(this.speedLevel-1)*0.9;
+      p.vx=dx/m*spd; p.vy=dy/m*spd;
+    }
+  },
+
+  _mk(x,y,moving){
+    const vx=moving?(Math.random()<0.5?-2:2)*(1+this.speedLevel*0.12):0;
+    const a={x,y,r:12,moving,vx,id:++this.idCnt};
+    this.anchors.push(a); return a;
+  },
+
+  _spawn(y){
+    const x=Math.random()*(this.W-180)+90;
+    const mv=this.speedLevel>=4?(this.idCnt%3===0):(this.idCnt%7===0);
+    return this._mk(x,y,mv);
+  },
+
+  _die(){
+    Aud.sfxDie(); Aud.stopBg();
+    if(this.score>this.bestScore){
+      this.bestScore=this.score;
+      try{ localStorage.setItem('neon_best',this.bestScore); }catch(e){}
+      this._updateBest();
+    }
+    this.state='MENU';
+    document.getElementById('go-score').innerText=this.score;
+    document.getElementById('go-best').innerText='BEST: '+this.bestScore;
+    this._ingame(false); this._showSc('s-over');
+  },
+
+  _popup(txt,clr){
+    const el=document.createElement('div');
+    el.style.cssText=
+      'position:absolute;top:calc(8% - 44px);width:100%;text-align:center;'+
+      'font-family:\'Black Ops One\',sans-serif;font-size:30px;color:'+clr+';'+
+      'pointer-events:none;opacity:1;transition:opacity .55s,transform .55s;transform:translateY(0)';
+    el.innerText=txt;
+    document.getElementById('ui').appendChild(el);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      el.style.opacity='0'; el.style.transform='translateY(-52px)';
+    }));
+    setTimeout(()=>el.remove(),650);
+  },
+
+  /* ── ANA DÖNGÜ ── */
+  _loop(){
+    requestAnimationFrame(()=>this._loop());
+    const ctx=this.ctx;
+    ctx.fillStyle='#000';
+    ctx.fillRect(0,0,this.W,this.H);
+    if(this.state==='MENU') return;
+
+    ctx.save();
+    ctx.translate(0,this.camY);
+
+    const p=this.pl;
+
+    /* ── İZ GÜNCELLE & ÇİZ ── */
+    /* Her frame life azalt */
+    for(let i=this.trail.length-1;i>=0;i--){
+      this.trail[i].life-=0.03;
+      if(this.trail[i].life<=0) this.trail.splice(i,1);
+    }
+    /* Sadece serbest uçuşta iz noktası ekle */
+    if(this.state==='PLAYING' && !p.att){
+      this.trail.push({x:p.x, y:p.y, color:this.color, life:1.0});
+    }
+    /* Çiz */
+    for(let i=0;i<this.trail.length;i++){
+      const t=this.trail[i];
+      const r=Math.max(0.5,t.life*4.5);
+      ctx.save();
+      ctx.globalAlpha=t.life*0.8;
+      ctx.fillStyle=t.color;
+      ctx.shadowBlur=12*t.life;
+      ctx.shadowColor=t.color;
+      ctx.beginPath();
+      ctx.arc(t.x,t.y,r,0,Math.PI*2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /* ── ANCHOR'LAR ── */
+    for(const a of this.anchors){
+      if(this.state==='PLAYING'&&a.moving){
+        a.x+=a.vx;
+        if(a.x<55||a.x>this.W-55) a.vx*=-1;
+      }
+      const isCur=a===this.cur;
+      ctx.save();
+      ctx.shadowBlur=isCur?30:10; ctx.shadowColor=this.color;
+      ctx.globalAlpha=isCur?1:0.42; ctx.fillStyle=this.color;
+      ctx.beginPath(); ctx.arc(a.x,a.y,a.r,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+
+    /* ── OYUNCU HAREKETİ ── */
+    if(p.att){
+      /* Dönerken */
+      if(this.state==='PLAYING') p.a+=this.speed;
+      p.x=this.cur.x+Math.cos(p.a)*p.o;
+      p.y=this.cur.y+Math.sin(p.a)*p.o;
+      /* İp */
+      ctx.save();
+      ctx.globalAlpha=0.35; ctx.strokeStyle=this.color; ctx.lineWidth=2;
+      ctx.shadowBlur=8; ctx.shadowColor=this.color;
+      ctx.beginPath(); ctx.moveTo(this.cur.x,this.cur.y); ctx.lineTo(p.x,p.y); ctx.stroke();
+      ctx.restore();
+
+    } else if(this.state==='PLAYING'){
+      /* Serbest uçuş */
+      p.x+=p.vx; p.y+=p.vy;
+
+      /* Ölüm */
+      if(p.x<-60||p.x>this.W+60||Math.abs(p.y-this.lastFY)>this.H*2.4){
+        ctx.restore(); this._die(); return;
+      }
+
+      /* Anchor yakala */
+      for(const a of this.anchors){
+        if(a===this.cur) continue;
+        const d=Math.hypot(p.x-a.x,p.y-a.y);
+        if(d<p.o+60){
+          p.att=true; p.a=Math.atan2(p.y-a.y,p.x-a.x);
+          p.vx=0; p.vy=0; this.cur=a;
+
+          if(a.id>this.maxId){
+            this.maxId=a.id; this.passed++;
+            const nl=1+Math.floor(this.passed/12);
+            if(nl!==this.speedLevel){
+              this.speedLevel=nl;
+              this.speed=0.055+(nl-1)*0.007;
+              Aud.setTempo(nl);
+            }
+            const perf=Math.abs(d-p.o)<20;
+            this.score+=perf?2:1;
+            document.getElementById('score').innerText=this.score;
+            if(perf){ Aud.sfxPerfect(); this._popup('✦ PERFECT +2','#00fff2'); }
+            else Aud.sfxCatch();
+          }
+
+          /* Yeni anchor ekle */
+          let topY=this.anchors.reduce((m,a)=>a.y<m?a.y:m,this.anchors[0].y);
+          while(topY>p.y-this.H*2.5){
+            this._spawn(topY-300);
+            topY=this.anchors.reduce((m,a)=>a.y<m?a.y:m,this.anchors[0].y);
+          }
+          /* Temizlik */
+          if(this.anchors.length>25){
+            const cut=-this.camY+this.H+500;
+            this.anchors=this.anchors.filter(a=>a===this.cur||a.y<cut);
+          }
+          break;
+        }
+      }
+    }
+
+    /* ── KAMERA ── */
+    if(this.state==='PLAYING'){
+      const ty=-(p.y-this.H*0.55);
+      this.camY+=(ty-this.camY)*0.10;
+    }
+
+    /* ── OYUNCU ÜÇGENİ ── */
+    const ang=p.att?p.a:Math.atan2(p.vy,p.vx);
+    ctx.save();
+    ctx.translate(p.x,p.y); ctx.rotate(ang);
+    ctx.fillStyle=this.color; ctx.shadowBlur=26; ctx.shadowColor=this.color;
+    ctx.beginPath(); ctx.moveTo(20,0); ctx.lineTo(-11,-11); ctx.lineTo(-11,11);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+
+    ctx.restore();
+  }
+};
+
+G.init();
+</script>
+</body>
+</html>
